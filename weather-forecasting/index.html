@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeatherFlow – Real-Time Weather Dashboard</title>
+  <meta name="description" content="A real-time weather dashboard providing live metrics like temperature, humidity, and wind speed for any city worldwide." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Animated background orbs -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <span class="logo-icon">🌤</span>
+        <span class="logo-text">WeatherFlow</span>
+      </div>
+      <p class="header-subtitle">Real-time weather intelligence</p>
+    </header>
+    <!-- Search Section -->
+    <section class="search-section" aria-label="City search">
+      <form class="search-form" id="search-form" role="search">
+        <div class="search-wrapper">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input
+            type="text"
+            id="city-input"
+            class="search-input"
+            placeholder="Search for a city... e.g. London, Tokyo, Paris"
+            autocomplete="off"
+            aria-label="Enter city name"
+            spellcheck="false"
+          />
+          <button type="submit" id="search-btn" class="search-btn" aria-label="Search weather">
+            <span class="btn-text">Search</span>
+            <span class="btn-icon" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </form>
+    </section>
+    <!-- Error Banner -->
+    <div class="error-banner" id="error-banner" role="alert" aria-live="assertive" hidden>
+      <span class="error-icon">⚠️</span>
+      <span class="error-message" id="error-message"></span>
+      <button class="error-close" id="error-close" aria-label="Dismiss error">✕</button>
+    </div>
+    <!-- Loading State -->
+    <div class="loading-state" id="loading-state" hidden aria-live="polite" aria-label="Loading weather data">
+      <div class="spinner"></div>
+      <p class="loading-text">Fetching weather data...</p>
+    </div>
+    <!-- Main Dashboard (hidden until data loads) -->
+    <main class="dashboard" id="dashboard" hidden aria-label="Weather dashboard">
+      <!-- Hero Card: Current Weather -->
+      <section class="hero-card glass-card" aria-label="Current weather overview">
+        <div class="hero-left">
+          <div class="location-info">
+            <h1 class="city-name" id="city-name">–</h1>
+            <p class="country-name" id="country-name">–</p>
+            <p class="local-time" id="local-time">–</p>
+          </div>
+          <div class="weather-condition">
+            <span class="condition-icon" id="condition-icon" aria-hidden="true">–</span>
+            <span class="condition-text" id="condition-text">–</span>
+          </div>
+        </div>
+        <div class="hero-right">
+          <div class="temp-display">
+            <span class="temp-value" id="temp-value">–</span>
+            <div class="temp-unit-toggle">
+              <button class="unit-btn active" id="btn-celsius" aria-label="Celsius" aria-pressed="true">°C</button>
+              <button class="unit-btn" id="btn-fahrenheit" aria-label="Fahrenheit" aria-pressed="false">°F</button>
+            </div>
+          </div>
+          <p class="feels-like">Feels like <span id="feels-like">–</span></p>
+          <div class="temp-range">
+            <span class="temp-high">↑ <span id="temp-max">–</span></span>
+            <span class="temp-low">↓ <span id="temp-min">–</span></span>
+          </div>
+        </div>
+      </section>
+      <!-- Metrics Grid -->
+      <section class="metrics-grid" aria-label="Weather metrics">
+        <article class="metric-card glass-card" id="card-humidity">
+          <div class="metric-icon" aria-hidden="true">💧</div>
+          <div class="metric-info">
+            <p class="metric-label">Humidity</p>
+            <p class="metric-value" id="humidity-value">–</p>
+          </div>
+          <div class="metric-bar-wrap">
+            <div class="metric-bar" id="humidity-bar" style="width: 0%"></div>
+          </div>
+        </article>
+        <article class="metric-card glass-card" id="card-wind">
+          <div class="metric-icon" aria-hidden="true">💨</div>
+          <div class="metric-info">
+            <p class="metric-label">Wind Speed</p>
+            <p class="metric-value" id="wind-value">–</p>
+          </div>
+          <div class="wind-compass" aria-hidden="true">
+            <div class="compass-ring">
+              <span class="compass-n">N</span>
+              <span class="compass-e">E</span>
+              <span class="compass-s">S</span>
+              <span class="compass-w">W</span>
+              <div class="compass-needle" id="wind-needle"></div>
+            </div>
+          </div>
+        </article>
+        <article class="metric-card glass-card" id="card-pressure">
+          <div class="metric-icon" aria-hidden="true">🌡️</div>
+          <div class="metric-info">
+            <p class="metric-label">Pressure</p>
+            <p class="metric-value" id="pressure-value">–</p>
+          </div>
+          <div class="gauge-wrap" aria-hidden="true">
+            <svg class="gauge-svg" viewBox="0 0 100 60" aria-hidden="true">
+              <path d="M10,50 A40,40 0 0,1 90,50" stroke="rgba(255,255,255,0.1)" stroke-width="8" fill="none" stroke-linecap="round"/>
+              <path class="gauge-arc" id="pressure-arc" d="M10,50 A40,40 0 0,1 90,50" stroke="url(#gaugeGrad)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="0 125.66"/>
+              <defs>
+                <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#60a5fa"/>
+                  <stop offset="100%" stop-color="#a78bfa"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </article>
+        <article class="metric-card glass-card" id="card-visibility">
+          <div class="metric-icon" aria-hidden="true">👁️</div>
+          <div class="metric-info">
+            <p class="metric-label">Visibility</p>
+            <p class="metric-value" id="visibility-value">–</p>
+          </div>
+          <div class="vis-dots" id="vis-dots" aria-hidden="true"></div>
+        </article>
+        <article class="metric-card glass-card" id="card-precipitation">
+          <div class="metric-icon" aria-hidden="true">🌧️</div>
+          <div class="metric-info">
+            <p class="metric-label">Precipitation</p>
+            <p class="metric-value" id="precip-value">–</p>
+          </div>
+          <div class="rain-drops" id="rain-drops" aria-hidden="true"></div>
+        </article>
+        <article class="metric-card glass-card" id="card-uv">
+          <div class="metric-icon" aria-hidden="true">☀️</div>
+          <div class="metric-info">
+            <p class="metric-label">UV Index</p>
+            <p class="metric-value" id="uv-value">–</p>
+          </div>
+          <p class="uv-label" id="uv-label">–</p>
+        </article>
+      </section>
+      <!-- 7-Day Forecast -->
+      <section class="forecast-section glass-card" aria-label="7-day weather forecast">
+        <h2 class="section-title">7-Day Forecast</h2>
+        <div class="forecast-grid" id="forecast-grid" role="list">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+      <!-- Data freshness -->
+      <footer class="data-footer">
+        <p id="last-updated">–</p>
+        <p>Data via <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
+      </footer>
+    </main>
+    <!-- Empty State (initial) -->
+    <div class="empty-state" id="empty-state" aria-live="polite">
+      <div class="empty-illustration" aria-hidden="true">🌍</div>
+      <h2 class="empty-title">Search for a City</h2>
+      <p class="empty-subtitle">Enter any city name above to get real-time weather data including temperature, humidity, wind speed, and a 7-day forecast.</p>
+      <div class="quick-cities" aria-label="Quick city suggestions">
+        <button class="quick-city-btn" data-city="London" aria-label="Get weather for London">London</button>
+        <button class="quick-city-btn" data-city="Tokyo" aria-label="Get weather for Tokyo">Tokyo</button>
+        <button class="quick-city-btn" data-city="New York" aria-label="Get weather for New York">New York</button>
+        <button class="quick-city-btn" data-city="Sydney" aria-label="Get weather for Sydney">Sydney</button>
+        <button class="quick-city-btn" data-city="Paris" aria-label="Get weather for Paris">Paris</button>
+        <button class="quick-city-btn" data-city="Dubai" aria-label="Get weather for Dubai">Dubai</button>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
